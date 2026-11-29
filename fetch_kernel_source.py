@@ -161,10 +161,18 @@ def main():
         "KSU_COMMIT": t["ksu_commit"],
         "KSU_COMMIT_COUNT": str(t["ksu_commit_count"]),
         "LKM_SHA256": t["lkm_sha256"] or "",
+        "LKM_SIZE": "",
         "PATCHES": " ".join(t.get("patches", [])),
     }
     if env["LKM_SHA256"] and not re.fullmatch(r"[0-9a-f]{64}", env["LKM_SHA256"]):
         sys.exit("invalid expected LKM SHA-256")
+    lkm_size = t.get("lkm_size")
+    if lkm_size is not None:
+        if type(lkm_size) is not int or lkm_size <= 0:
+            sys.exit("invalid expected LKM size")
+        env["LKM_SIZE"] = str(lkm_size)
+    if bool(env["LKM_SHA256"]) != bool(env["LKM_SIZE"]):
+        sys.exit("lkm_sha256 and lkm_size must be pinned together")
     (a.out / "target.env").write_text(
         "".join(f"{k}={shlex.quote(v)}\n" for k, v in env.items()), encoding="utf-8"
     )

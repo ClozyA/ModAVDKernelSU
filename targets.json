@@ -20,6 +20,7 @@
       "ksu_commit": "0c0fdb960178fa12d80d6cbcfdcb6ad8be6a865d",
       "ddk_image": "ghcr.io/ylarod/ddk-min@sha256:1dd6ac340b627a90a4031d6d0df6b129d8cc949b139fb56032c898f023d3d5d3",
       "lkm_sha256": null,
+      "lkm_size": null,
       "ksu_commit_count": 2680
     }
   ]
