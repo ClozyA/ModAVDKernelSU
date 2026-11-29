@@ -1,0 +1,109 @@
+name: Build KernelSU LKM
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Target id from targets.json (or "all")
+        default: a14-api34-6.1
+        type: string
+  pull_request:
+    paths:
+      - build-lkm.sh
+      - build-target.sh
+      - fetch_kernel_source.py
+      - targets.json
+      - patches/**
+      - .github/workflows/build-ksu-lkm.yml
+
+permissions: {}
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.resolve.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve locked build targets
+        id: resolve
+        shell: bash
+        env:
+          INPUT_TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          target="${INPUT_TARGET:-a14-api34-6.1}"
+          matrix=$(jq -ce --arg t "$target" '
+            [.targets[] | select($t == "all" or .id == $t)
+              | {id, ksu_version, ksu_commit, lkm_sha256}]
+            | select(length > 0)
+          ' targets.json)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    name: Build LKM (${{ matrix.target.id }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Checkout the locked KernelSU commit
+        shell: bash
+        env:
+          KSU_COMMIT: ${{ matrix.target.ksu_commit }}
+        run: |
+          set -euo pipefail
+          [[ "$KSU_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          git clone --no-tags https://github.com/tiann/KernelSU.git "$RUNNER_TEMP/ksu-upstream"
+          git -C "$RUNNER_TEMP/ksu-upstream" fetch --no-tags origin "$KSU_COMMIT"
+          git -C "$RUNNER_TEMP/ksu-upstream" checkout --detach "$KSU_COMMIT"
+      - name: Build and verify kernelsu.ko
+        shell: bash
+        env:
+          TARGET_ID: ${{ matrix.target.id }}
+          KSU_VERSION: ${{ matrix.target.ksu_version }}
+          LKM_SHA256: ${{ matrix.target.lkm_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$TARGET_ID" =~ ^[a-z0-9][a-z0-9._-]*$ ]]
+          [[ "$KSU_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          bash build-target.sh "$TARGET_ID" "$RUNNER_TEMP/ksu-upstream" "$RUNNER_TEMP/ksu-work"
+          target="$RUNNER_TEMP/ksu-work/$TARGET_ID"
+          dist="$RUNNER_TEMP/ksu-dist"
+          mkdir -p "$dist"
+          ko_name="${TARGET_ID}_kernelsu-${KSU_VERSION}_kernelsu.ko"
+          cp "$target/out/kernelsu.ko" "$dist/$ko_name"
+          cp "$target/target.env" "$dist/${TARGET_ID}.env"
+          (cd "$dist" && sha256sum "$ko_name" > SHA256SUMS.txt)
+          {
+            echo "### KernelSU LKM ($TARGET_ID)"
+            echo
+            echo '~~~text'
+            cat "$dist/SHA256SUMS.txt"
+            cat "$dist/${TARGET_ID}.env"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ -z "$LKM_SHA256" ]]; then
+            echo "::notice::This is a validation build. No LKM hash is pinned for publication."
+          fi
+      - name: Upload verified LKM from upstream main
+        if: github.event_name == 'workflow_dispatch' && github.repository == 'ModAVD/ModAVDKernelSU' && github.ref == 'refs/heads/main' && matrix.target.lkm_sha256 != null
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-ksu-lkm-${{ matrix.target.id }}
+          path: ${{ runner.temp }}/ksu-dist/*
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,6 @@
+/.github/ @qiyinxi
+/build-lkm.sh @qiyinxi
+/build-target.sh @qiyinxi
+/fetch_kernel_source.py @qiyinxi
+/targets.json @qiyinxi
+/patches/ @qiyinxi

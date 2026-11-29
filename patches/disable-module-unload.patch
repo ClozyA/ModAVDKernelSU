@@ -1,0 +1,14 @@
+--- a/kernel/core/init.c
++++ b/kernel/core/init.c
+@@ -237,7 +237,11 @@ module_init(kernelsu_init_early);
+ #else
+ module_init(kernelsu_init);
+ #endif
++/* The syscall entry hook may still have sleeping callers on the module stack.
++ * Keep the LKM resident until guest shutdown. */
++#ifndef MODULE
+ module_exit(kernelsu_exit);
++#endif
+ 
+ MODULE_LICENSE("GPL");
+ MODULE_AUTHOR("weishu");
