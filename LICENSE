@@ -1,0 +1,5 @@
+# License
+
+The build scripts, workflow, target metadata and documentation are licensed under the Apache License, Version 2.0. See [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt).
+
+The files in `patches/` modify GPL-2.0-only KernelSU source and are licensed under GPL-2.0-only. See [LICENSES/GPL-2.0-only.txt](LICENSES/GPL-2.0-only.txt). The KernelSU LKM binary is distributed under GPL-2.0-only, with its corresponding source described in [THIRD_PARTY.md](THIRD_PARTY.md).

@@ -1,0 +1,26 @@
+{
+  "image_base_url": "https://dl.google.com/android/repository/sys-img/google_apis/",
+  "targets": [
+    {
+      "id": "a14-api34-6.1",
+      "label": "Android 14 (API 34) Google APIs x86_64",
+      "api_level": "34",
+      "kmi": "android14-6.1",
+      "build_id": "9964412",
+      "kernel_release": "6.1.23-android14-4-00257-g7e35917775b8-ab9964412",
+      "probe_image": "x86_64-34_r14.zip",
+      "patches": [
+        "x86_64-seccomp-skip.patch",
+        "x86_64-do_syscall_64-fallback.patch",
+        "disable-module-unload.patch"
+      ],
+      "kernel_sha256": "b1e5cd842220175a4c07be9a2bcf5beb7b336794b00cf9b7b53abf35557b24df",
+      "kernel_commit": "7e35917775b8b3e3346a87f294e334e258bf15e6",
+      "ksu_version": "v3.3.1",
+      "ksu_commit": "0c0fdb960178fa12d80d6cbcfdcb6ad8be6a865d",
+      "ddk_image": "ghcr.io/ylarod/ddk-min@sha256:1dd6ac340b627a90a4031d6d0df6b129d8cc949b139fb56032c898f023d3d5d3",
+      "lkm_sha256": null,
+      "ksu_commit_count": 2680
+    }
+  ]
+}
