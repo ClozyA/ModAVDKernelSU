@@ -1,3 +1,10 @@
+Source: https://github.com/leemikepop/avd-kernelsu-x86_64/blob/d82e42733f08a03220dbbe72d7d998c162ca74d6/patches/x86_64-do_syscall_64-fallback.patch
+Taken unchanged from avd-kernelsu-x86_64 at commit d82e42733f08a03220dbbe72d7d998c162ca74d6.
+The same file is in its fork avd-kernelsu-x86_64-MultiSU at commit c4c5f421ba74b58b49d0a9f47fed2da97a836e8c.
+License: GPL-2.0-only, as stated by https://github.com/leemikepop/avd-kernelsu-x86_64/blob/d82e42733f08a03220dbbe72d7d998c162ca74d6/patches/LICENSE
+(full text in LICENSES/GPL-2.0-only.txt of this repository).
+SPDX-License-Identifier: GPL-2.0-only
+
 --- a/kernel/hook/x86_64/syscall_hook.c
 +++ b/kernel/hook/x86_64/syscall_hook.c
 @@ -215,10 +215,15 @@ static long my_x64_sys_call(const struct pt_regs *regs, unsigned int nr)
