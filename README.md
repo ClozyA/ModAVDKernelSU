@@ -9,6 +9,7 @@
 - `x86_64-seccomp-skip.patch` 保留内核已决定跳过的系统调用。后续重新读取系统调用号时仍保留这个结果。
 - `x86_64-do_syscall_64-fallback.patch` 在 r14 缺少 `x64_sys_call` 时选用现有兼容入口，按顺序在前一份补丁之后应用。
 - `disable-module-unload.patch` 禁止在线卸载。运行中的系统调用返回时仍可能经过模块代码，通过正常关闭客体移除模块。
+- `observer-release-mount-reference.patch` 在注册包监听后释放 `/data/system` 的挂载引用，让 Android 关机时能卸载 `/data`。
 
 在 Linux x86_64 上使用 Docker、Python 3 和 Git。准备一份完整克隆，能解析配置中 `ksu_commit` 的 KernelSU Git 仓库，将目标 ID、该仓库路径和工作目录传给 `build-target.sh`。输出在工作目录的 `<目标 ID>/out`，日志包含模块的 SHA-256 和 vermagic。
 
@@ -16,12 +17,12 @@ PR 构建用于验证。`targets.json` 里还没钉模块的 `lkm_sha256` 和 `l
 
 ## 发布标签和文件名
 
-这个目标的模块发布在本仓库的 Release `v3.3.1-a14-6.1`，附件名是 `a14-api34-6.1_kernelsu-v3.3.1_kernelsu.ko`。ModAVDManager 的下载地址写死了这个标签和文件名。
+这个目标首次发布的标签是 `v3.3.1-a14-6.1`，附件名是 `a14-api34-6.1_kernelsu-v3.3.1_kernelsu.ko`。ModAVDManager 按固定的标签和文件名下载，再核对文件大小和 SHA-256。
 
-- 标签：`<ksu_version>-a<Android 版本>-<内核主次版本>`，也就是 `ksu_version` 接上 `kmi` 把 `android` 缩写成 `a` 以后的部分（`android14-6.1` → `a14-6.1`）。
+- 首次发布用 `<ksu_version>-a<Android 版本>-<内核主次版本>`，将 `kmi` 里的 `android` 缩写成 `a`（`android14-6.1` → `a14-6.1`）。同一版本和目标重新构建时，追加 `-r2`，后续依次用 `-r3` 等。保留已发布的标签和附件，旧版管理器仍会按原地址下载并核对旧钉值。
 - 文件名：`<目标 ID>_kernelsu-<ksu_version>_kernelsu.ko`，和 `verified-` 制品里的文件同名。
 
-换 KernelSU 版本或者加目标时按这个规则起名，并同步改 ModAVDManager 的下载地址。
+包含关机修复的 Android 14 r14 构建使用 `v3.3.1-a14-6.1-r2`，现有目标钉值是 259360 字节，SHA-256 为 `c7d4b83f60cb7b0b873ab3b56624de45777620af9a1c66fe64fdbb18be7090f4`。
 
 ## 维护者怎么出一个新版本
 
@@ -29,7 +30,8 @@ PR 构建用于验证。`targets.json` 里还没钉模块的 `lkm_sha256` 和 `l
 2. 在一次性的 r14 测试实例上验证这份候选模块：用 `modavd components import-ksu <解压出的 .ko 或文件夹> --lkm-sha256 <step summary 里的 SHA-256>` 导入，然后确认能加载，vermagic 是完整的内核版本串，卸载返回 EBUSY，客体能正常开机和关机。
 3. 验证通过后，把 step summary 里的大小和 SHA-256 填进 `targets.json` 的 `lkm_size`、`lkm_sha256`，开 PR。这次 PR 构建会同时比对大小和哈希，不一致就失败。有条件时另做一次独立构建，确认哈希一致。
 4. 合并后，在 `main` 上手动触发这个工作流（Actions → Build KernelSU LKM → Run workflow），得到 `verified-ksu-lkm-<目标 ID>` 制品，保留 14 天。
-5. 按上面的规则建标签和 Release，把 `verified-` 制品里的 `.ko`、`SHA256SUMS.txt` 和 `.env` 挂成附件，再把同一组大小和 SHA-256 填进 ModAVDManager 的 KernelSU 清单。
+5. 在 verified 制品对应的构建提交上按上面的规则建标签和 Release，上传 `.ko`、`SHA256SUMS.txt` 和 `.env`。发布后从公开下载地址重新下载 `.ko`，核对大小和 SHA-256，再同步更新 ModAVDManager 的 `OfficialLKMDownloadURL`、`OfficialLKMSize` 和 `OfficialLKMSHA256`。
+6. 在管理器发版说明提醒已启用 KernelSU 的用户先正常关闭实例，再下载新版组件，然后对每个原先启用过的实例重新执行「启用 KernelSU」（或 `modavd ksu <i> install`）。新版模块的哈希与旧 ramdisk 的校验记录不同，重建前开机会回退到原版 ramdisk。已有模块数据通过重新启用保留，升级无需执行 `uninstall --purge`。
 
 ## 许可证和来源
 

@@ -9,6 +9,7 @@ Builds `kernelsu.ko` for ModAVD's Android 14 API 34 Google APIs x86_64 r14 image
 - `x86_64-seccomp-skip.patch` preserves the kernel's decision to skip a system call when the call number is read again.
 - `x86_64-do_syscall_64-fallback.patch` selects the compatibility entry when r14 lacks `x64_sys_call`. It applies after the first patch.
 - `disable-module-unload.patch` disables live unloading. In-flight system calls may return to module code. Shut down the guest normally to remove the module.
+- `observer-release-mount-reference.patch` releases the `/data/system` mount reference after registering the package watch so Android can unmount `/data` during shutdown.
 
 Use Docker, Python 3, and Git on Linux x86_64. Prepare a full KernelSU clone containing the configured `ksu_commit` and pass the target ID, checkout path, and working directory to `build-target.sh`. Outputs are in `<target ID>/out` under that directory. The log includes the module SHA-256 and vermagic.
 
@@ -16,12 +17,12 @@ PR builds validate changes. While `lkm_sha256` and `lkm_size` are not pinned in 
 
 ## Release tag and file name
 
-This target's module is published in this repository's Release `v3.3.1-a14-6.1` as `a14-api34-6.1_kernelsu-v3.3.1_kernelsu.ko`. ModAVDManager's download URL hard-codes this tag and file name.
+This target first shipped as `a14-api34-6.1_kernelsu-v3.3.1_kernelsu.ko` under the `v3.3.1-a14-6.1` tag. ModAVDManager pins the tag and file name in its download URL and checks the size and SHA-256.
 
-- Tag: `<ksu_version>-a<Android version>-<kernel major.minor>`, that is `ksu_version` followed by `kmi` with `android` shortened to `a` (`android14-6.1` → `a14-6.1`).
+- Use `<ksu_version>-a<Android version>-<kernel major.minor>` for the first release. Shorten `android` to `a` in `kmi` (`android14-6.1` → `a14-6.1`). For a new build of the same version and target, append `-r2`, then `-r3` and so on. Keep published tags and assets available because older Manager builds still download and verify those files.
 - File name: `<target ID>_kernelsu-<ksu_version>_kernelsu.ko`, the same name as the file in the `verified-` artifact.
 
-Follow these rules when changing the KernelSU version or adding a target, and update ModAVDManager's download URL to match.
+Use `v3.3.1-a14-6.1-r2` for the Android 14 r14 build with the shutdown fix. Its pinned size is 259360 bytes and its SHA-256 is `c7d4b83f60cb7b0b873ab3b56624de45777620af9a1c66fe64fdbb18be7090f4`.
 
 ## How maintainers publish a new version
 
@@ -29,7 +30,8 @@ Follow these rules when changing the KernelSU version or adding a target, and up
 2. Validate the candidate on a disposable r14 test instance. Import it with `modavd components import-ksu <extracted .ko or folder> --lkm-sha256 <SHA-256 from the step summary>`, then check that it loads, its vermagic is the full kernel release, unloading returns EBUSY, and the guest boots and shuts down normally.
 3. Once it passes, copy the size and SHA-256 from the step summary into `lkm_size` and `lkm_sha256` in `targets.json` and open a PR. That PR build checks both the size and the digest and fails on a mismatch. When possible, confirm the digest with an independent build.
 4. After merging, run this workflow manually on `main` (Actions → Build KernelSU LKM → Run workflow) to get the `verified-ksu-lkm-<target ID>` artifact, kept for 14 days.
-5. Create the tag and Release named by the rules above, attach the `.ko`, `SHA256SUMS.txt`, and `.env` from the `verified-` artifact, and pin the same size and SHA-256 in ModAVDManager's KernelSU manifest.
+5. Create the tag and Release on the commit used for the verified build. Attach the `.ko`, `SHA256SUMS.txt`, and `.env`. After publishing, download the public `.ko` and check its size and SHA-256 before updating `OfficialLKMDownloadURL`, `OfficialLKMSize`, and `OfficialLKMSHA256` together in ModAVDManager.
+6. In the Manager release notes, tell users to shut down existing KernelSU instances normally, download the updated component, and use **Enable KernelSU** again (or run `modavd ksu <i> install`) for each affected instance. The new module hash differs from the old ramdisk's recorded hash, so the instance boots with the stock ramdisk until it is rebuilt. Re-enabling preserves module data and does not require `uninstall --purge`.
 
 ## License and sources
 
