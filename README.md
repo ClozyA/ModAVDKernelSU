@@ -31,7 +31,7 @@ PR 构建用于验证。`targets.json` 里还没钉模块的 `lkm_sha256` 和 `l
 3. 验证通过后，把 step summary 里的大小和 SHA-256 填进 `targets.json` 的 `lkm_size`、`lkm_sha256`，开 PR。这次 PR 构建会同时比对大小和哈希，不一致就失败。有条件时另做一次独立构建，确认哈希一致。
 4. 合并后，在 `main` 上手动触发这个工作流（Actions → Build KernelSU LKM → Run workflow），得到 `verified-ksu-lkm-<目标 ID>` 制品，保留 14 天。
 5. 在 verified 制品对应的构建提交上按上面的规则建标签和 Release，上传 `.ko`、`SHA256SUMS.txt` 和 `.env`。发布后从公开下载地址重新下载 `.ko`，核对大小和 SHA-256，再同步更新 ModAVDManager 的 `OfficialLKMDownloadURL`、`OfficialLKMSize` 和 `OfficialLKMSHA256`。
-6. 在管理器发版说明提醒已启用 KernelSU 的用户先正常关闭实例，再下载新版组件，然后对每个原先启用过的实例重新执行「启用 KernelSU」（或 `modavd ksu <i> install`）。新版模块的哈希与旧 ramdisk 的校验记录不同，重建前开机会回退到原版 ramdisk。已有模块数据通过重新启用保留，升级无需执行 `uninstall --purge`。
+6. 在管理器发版说明提醒已启用 KernelSU 的用户先正常关闭实例，再下载新版组件。命令行可以对每个实例直接运行 `modavd ksu <i> install`。在管理器里先点「移除 KernelSU」并保持清理选项未勾选，再点「启用 KernelSU」。这样会重建 ramdisk 并保留已有模块数据。新版模块的哈希与旧 ramdisk 的校验记录不同，重建前开机会回退到原版 ramdisk。
 
 ## 许可证和来源
 
