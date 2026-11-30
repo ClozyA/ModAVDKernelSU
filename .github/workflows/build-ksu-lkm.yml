@@ -1,6 +1,9 @@
 name: Build KernelSU LKM
 
 on:
+  push:
+    branches:
+      - codex/issue-309-observer-unmount
   workflow_dispatch:
     inputs:
       target:
