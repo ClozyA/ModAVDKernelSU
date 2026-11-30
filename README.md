@@ -47,7 +47,9 @@ ModAVDManager 下载模块用的标签、文件名、大小和 SHA-256 写在管
 - 命令行对每个实例运行 `modavd ksu <i> install`，重建该实例的 ramdisk。
 - 在管理器里先点「移除 KernelSU」，保持清理数据选项未勾选，再点「启用 KernelSU」。
 
-重建会保留已有模块数据。缓存更新后，旧 ramdisk 的校验记录与新版模块哈希不同，实例在重建前会回退到原版 ramdisk 启动。
+重新启用会重装随包的 `meta-overlayfs`。默认安装会复制已有的 `modules.img`，其中的模块内容会保留。改过 `meta-overlayfs` 目录内配置或脚本的用户，请先备份这些文件，重装会替换旧目录。
+
+缓存更新后，旧 ramdisk 的校验记录与新版模块哈希不同，实例在重建前会回退到原版 ramdisk 启动。
 
 ## 许可证和来源
 

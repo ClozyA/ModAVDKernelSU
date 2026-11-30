@@ -47,7 +47,9 @@ Upgrade to a ModAVD release that pins the new KernelSU module. Shut down any ins
 - From the CLI, run `modavd ksu <i> install` for each affected instance to rebuild its ramdisk.
 - In the Manager, select **Remove KernelSU**, leave data cleanup unchecked, then select **Enable KernelSU**.
 
-Rebuilding preserves existing module data. Once the cached module changes, its checksum no longer matches the record for the old ramdisk, so the instance uses the stock ramdisk until it is rebuilt.
+Re-enabling KernelSU reinstalls the bundled `meta-overlayfs`. The bundled installer copies the existing `modules.img`, preserving the module contents stored in that image. Back up any custom settings or scripts in the `meta-overlayfs` directory first, because reinstalling replaces that directory.
+
+Once the cached module changes, its checksum no longer matches the record for the old ramdisk, so the instance uses the stock ramdisk until it is rebuilt.
 
 ## License and sources
 
